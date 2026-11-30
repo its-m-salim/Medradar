@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% load role_tags %}
+{% block title %}Моя аптека{% endblock %}
+
+{% block content %}
+{% user_role user as role %}
+<div class="container pharm">
+  <div class="stub-banner">
+    <span class="badge badge--dev"><span class="dot"></span>Страница в разработке</span>
+    <span>Вы вошли как <strong>{{ user.username }}</strong>, роль: {{ role|role_label|lower }}.</span>
+  </div>
+
+  <header class="sign">
+    <div class="sign__who">
+      <div class="sign__logo">
+        {% if pharmacy.logo %}<img src="{{ pharmacy.logo.url }}" alt="Логотип аптеки">{% else %}{{ pharmacy.name|first|upper }}{% endif %}
+      </div>
+      <div>
+        <h1>{{ pharmacy.name }}</h1>
+        <p class="sign__city"><svg class="ic" aria-hidden="true"><use href="#i-building"/></svg>{{ pharmacy.city }}</p>
+      </div>
+    </div>
+    {% if pharmacy.is_verified %}
+      <span class="badge badge--ok"><svg class="ic" aria-hidden="true" style="width:1.1em;height:1.1em"><use href="#i-check"/></svg>Подтверждена</span>
+    {% else %}
+      <span class="badge badge--wait"><span class="dot"></span>Ожидает подтверждения</span>
+    {% endif %}
+  </header>
+
+  <div class="pharm__grid">
+    <section aria-labelledby="facts-title">
+      <h2 id="facts-title">Данные аптеки</h2>
+      <dl class="facts">
+        <div class="facts__row">
+          <dt><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Адрес</dt>
+          <dd>{{ pharmacy.address }}</dd>
+        </div>
+        <div class="facts__row">
+          <dt><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg>Телефон</dt>
+          <dd>{{ pharmacy.phone }}</dd>
+        </div>
+        <div class="facts__row">
+          <dt><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>Часы работы</dt>
+          <dd>{{ pharmacy.working_hours }}</dd>
+        </div>
+        <div class="facts__row">
+          <dt><svg class="ic" aria-hidden="true"><use href="#i-text"/></svg>Описание</dt>
+          {% if pharmacy.about %}<dd>{{ pharmacy.about|linebreaksbr }}</dd>{% else %}<dd class="is-empty">Описание не добавлено</dd>{% endif %}
+        </div>
+        <div class="facts__row">
+          <dt><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>Создана</dt>
+          <dd>{{ pharmacy.created_at|date:"d.m.Y" }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section aria-labelledby="status-title">
+      <h2 id="status-title">Путь аптеки в поиск</h2>
+      <ol class="track">
+        <li class="is-done">
+          <span class="track__dot"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span>
+          <strong>Профиль создан</strong>
+          <span>{{ pharmacy.created_at|date:"d.m.Y" }}</span>
+        </li>
+        <li class="{% if pharmacy.is_verified %}is-done{% else %}is-current{% endif %}">
+          <span class="track__dot"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span>
+          <strong>Проверка администратором</strong>
+          <span>{% if pharmacy.is_verified %}Пройдена{% else %}Ждём подтверждения{% endif %}</span>
+        </li>
+        <li class="{% if pharmacy.is_verified %}is-done{% else %}is-todo{% endif %}">
+          <span class="track__dot"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span>
+          <strong>Аптека в поиске</strong>
+          <span>{% if pharmacy.is_verified %}Покупатели видят вашу аптеку{% else %}Появится после подтверждения{% endif %}</span>
+        </li>
+      </ol>
+    </section>
+  </div>
+
+  <section class="soon" aria-labelledby="soon-title">
+    <h2 id="soon-title">Скоро в кабинете</h2>
+    <ul class="soon__list">
+      <li>
+        <svg class="ic" aria-hidden="true"><use href="#i-box"/></svg>
+        <div><strong>Остатки и цены</strong><span>Добавляйте лекарства, меняйте цену и количество.</span></div>
+        <span class="soon__tag"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>Скоро</span>
+      </li>
+      <li>
+        <svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>
+        <div><strong>Входящие брони</strong><span>Подтверждайте и закрывайте брони покупателей.</span></div>
+        <span class="soon__tag"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>Скоро</span>
+      </li>
+      <li>
+        <svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>
+        <div><strong>Подтверждение актуальности</strong><span>Одной кнопкой обновляйте дату у позиции, ничего не меняя.</span></div>
+        <span class="soon__tag"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>Скоро</span>
+      </li>
+    </ul>
+  </section>
+</div>
+{% endblock %}
