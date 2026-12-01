@@ -73,18 +73,6 @@ def registration(request):
         form = RegisterForm(request.POST)
 
         if form.is_valid():
-            user = form.save(commit= False)
-            user.is_active = False
-            user.save()
-
-            if send_code(user):
-                messages.info(request, "Вам отправлен 6-значный код по почте")
-            else:
-                messages.error(request, "Не удалось отправить письмо. Нажмите «Отправить код ещё раз»")
-
-            return redirect('verify_email', id = user.id)
-
-        if form.is_valid():
             user = form.save(commit = False)
             user.is_active = False
             user.save()

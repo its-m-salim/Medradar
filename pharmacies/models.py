@@ -50,6 +50,7 @@ class Medicine(models.Model):
     dosage = models.CharField(max_length=50, blank=True)
     manufacturer = models.CharField(max_length = 100, blank = True)
     needs_prescription = models.BooleanField(default = False)
+    image = models.ImageField(upload_to = "medicines/", blank = True, null = True)
 
     class Meta:
         ordering = ["name"]
