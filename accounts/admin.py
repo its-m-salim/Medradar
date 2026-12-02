@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 
 from .forms import RegisterForm
-from .models import User, EmailConfirm
+from .models import User
 
 
 @admin.register(User)
@@ -16,6 +16,3 @@ class CustomUserAdmin(UserAdmin):
             'fields': ('username', 'email', 'password1', 'password2'),
         }),
     )
-
-
-admin.site.register(EmailConfirm)

@@ -1,6 +1,7 @@
 from django.db import models
 from django.conf import settings
-
+from django.core.validators import MaxValueValidator, MinValueValidator
+from accounts.models import User
 from pharmacies.models import Stock
 
 
@@ -15,30 +16,60 @@ class Reservation(models.Model):
 
     customer = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name="reservations"
-    )
-    stock = models.ForeignKey(
-        Stock,
         on_delete=models.PROTECT,
-        related_name="reservations"
+        related_name="reservations",
     )
-
-    quantity = models.PositiveIntegerField(default=1)
-    status = models.CharField(
-        max_length=20,
-        choices=STATUSES,
-        default="pending"
+    stock = models.ForeignKey(Stock, on_delete= models.PROTECT, related_name="reservations")
+    quantity = models.PositiveIntegerField(
+        default=1,
+        validators=[MinValueValidator(1), MaxValueValidator(10)],
     )
+    price_snapshot = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+    )
+    status = models.CharField(max_length= 20, choices=STATUSES, default='pending')
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ["-created_at"]
+        permissions = [
+            ("process_reservation", "Can process pharmacy reservations"),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(quantity__gte=1, quantity__lte=10),
+                name="reservation_quantity_in_range",
+            ),
+        ]
 
     def __str__(self):
         return (
             f"Бронь #{self.id}: "
             f"{self.customer.username} — {self.stock.medicine}"
         )
+
+
+class ReservationStatusHistory(models.Model):
+    reservation = models.ForeignKey(
+        Reservation,
+        on_delete=models.PROTECT,
+        related_name="status_history",
+    )
+    old_status = models.CharField(max_length=20, blank=True)
+    new_status = models.CharField(max_length=20, choices=Reservation.STATUSES)
+    changed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+    )
+    comment = models.CharField(max_length=250, blank=True)
+    changed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["changed_at"]
+        default_permissions = ()
+
+    def __str__(self):
+        return f"Бронь #{self.reservation_id}: {self.old_status} → {self.new_status}"

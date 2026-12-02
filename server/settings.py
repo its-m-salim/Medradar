@@ -44,7 +44,8 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'accounts',
     'pharmacies',
-    'reservations'
+    'reservations',
+    'panel',
 ]
 
 MIDDLEWARE = [

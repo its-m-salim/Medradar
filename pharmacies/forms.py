@@ -1,12 +1,14 @@
-from django import forms
 from decimal import Decimal
-from .models import *
+
+from django import forms
+
+from .models import City, Medicine, Pharmacy, Stock
 
 
 class PharmacyForm(forms.ModelForm):
     class Meta:
         model = Pharmacy
-        fields = [
+        fields = (
             "name",
             "city",
             "address",
@@ -14,23 +16,23 @@ class PharmacyForm(forms.ModelForm):
             "working_hours",
             "about",
             "logo",
-        ]
+            "latitude",
+            "longitude",
+        )
 
         widgets = {
             "name": forms.TextInput(attrs={
                 "class": "form-control",
                 "placeholder": "Название аптеки",
             }),
-            "city": forms.Select(attrs={
-                "class": "form-select",
-            }),
+            "city": forms.Select(attrs={"class": "form-select"}),
             "address": forms.TextInput(attrs={
                 "class": "form-control",
                 "placeholder": "Адрес аптеки",
             }),
             "phone": forms.TextInput(attrs={
                 "class": "form-control",
-                "placeholder": "+992 ...",
+                "placeholder": "+992XXXXXXXXX",
             }),
             "working_hours": forms.TextInput(attrs={
                 "class": "form-control",
@@ -41,36 +43,67 @@ class PharmacyForm(forms.ModelForm):
                 "rows": 4,
                 "placeholder": "Кратко расскажите об аптеке",
             }),
-            "logo": forms.ClearableFileInput(attrs={
-                "class": "form-control",
-            }),
+            "logo": forms.ClearableFileInput(attrs={"class": "form-control"}),
         }
+
+    def clean(self):
+        cleaned_data = super().clean()
+        latitude = cleaned_data.get("latitude")
+        longitude = cleaned_data.get("longitude")
+
+        if (latitude is None) != (longitude is None):
+            self.add_error("latitude", "Укажите обе координаты или оставьте оба поля пустыми")
+
+        logo = cleaned_data.get("logo")
+        if logo and hasattr(logo, "size") and logo.size > 2 * 1024 * 1024:
+            self.add_error("logo", "Логотип не должен быть больше 2 МБ")
+
+        return cleaned_data
+
 
 class MedicineForm(forms.ModelForm):
     class Meta:
         model = Medicine
-        fields = ['name', 'active_substance', 'form', 'dosage', 'manufacturer', 'needs_prescription', 'image']
+        fields = (
+            "name",
+            "active_substance",
+            "form",
+            "dosage",
+            "manufacturer",
+            "needs_prescription",
+            "image",
+        )
+
+    def clean(self):
+        cleaned_data = super().clean()
+        name = cleaned_data.get("name", "").strip()
+        form = cleaned_data.get("form")
+        dosage = cleaned_data.get("dosage", "").strip()
+
+        duplicate = Medicine.objects.filter(
+            name__iexact=name,
+            form=form,
+            dosage__iexact=dosage,
+        )
+        if self.instance.pk:
+            duplicate = duplicate.exclude(pk=self.instance.pk)
+        if duplicate.exists():
+            self.add_error(
+                "name",
+                "Лекарство с таким названием, формой и дозировкой уже есть",
+            )
+
+        image = cleaned_data.get("image")
+        if image and hasattr(image, "size") and image.size > 2 * 1024 * 1024:
+            self.add_error("image", "Фото не должно быть больше 2 МБ")
+
+        return cleaned_data
 
 
 class StockForm(forms.ModelForm):
     class Meta:
         model = Stock
-        fields = ['medicine', 'price', 'quantity']
-
-
-
-class NewStockForm(forms.Form):
-    name = forms.CharField(label = "Название", max_length = 150)
-    active_substance = forms.CharField(label = "Действующее вещество", max_length = 150)
-    form = forms.ChoiceField(
-        label="Форма",
-        choices=Medicine._meta.get_field("form").choices,
-    )
-    dosage = forms.CharField(label = "Дозировка", max_length = 50, required=False)
-    manufacturer = forms.CharField(label="Производитель", max_length=100, required=False)
-    needs_prescription = forms.BooleanField(label="Нужен рецепт", required=False)
-    image = forms.ImageField(label="Фото", required=False)
-
+        fields = ("price", "quantity")
 
     price = forms.DecimalField(
         label="Цена, TJS",
@@ -79,24 +112,47 @@ class NewStockForm(forms.Form):
         min_value=Decimal("0.01"),
         max_value=Decimal("1000000"),
     )
-    quantity = forms.IntegerField(label="Количество", min_value = 0, max_value = 100000)
+    quantity = forms.IntegerField(
+        label="Количество",
+        min_value=0,
+        max_value=100000,
+    )
 
 
-    def clean_name(self):
-        name = " ".join(self.cleaned_data["name"].split())
-        return name[:1].upper() + name[1:]
+class StockAddForm(StockForm):
+    medicine = forms.ModelChoiceField(
+        queryset=Medicine.objects.all(),
+        widget=forms.HiddenInput(),
+    )
 
-    def clean_active_substance(self):
-        return " ".join(self.cleaned_data["active_substance"].split()).lower()
+    class Meta(StockForm.Meta):
+        fields = ("medicine", "price", "quantity")
 
-    def clean_dosage(self):
-        return " ".join(self.cleaned_data["dosage"].split())
 
-    def clean_manufacturer(self):
-        return " ".join(self.cleaned_data["manufacturer"].split())
+class StockSearchForm(forms.Form):
+    q = forms.CharField(
+        label="Найти лекарство",
+        required=False,
+        max_length=150,
+    )
 
-    def clean_image(self):
-        image = self.cleaned_data.get("image")
-        if image and image.size > 2 * 1024 * 1024:
-            raise forms.ValidationError("Фото не должно быть больше 2 МБ")
-        return image
+
+class MedicineSearchForm(forms.Form):
+    q = forms.CharField(label="Лекарство", required=False, max_length=150)
+    city = forms.ModelChoiceField(
+        label="Город",
+        queryset=City.objects.all(),
+        required=False,
+    )
+    only_available = forms.BooleanField(
+        label="Только в наличии",
+        required=False,
+    )
+    sort = forms.ChoiceField(
+        label="Сортировка",
+        choices=(
+            ("price", "Сначала дешевле"),
+            ("freshness", "Сначала недавно обновлённые"),
+        ),
+        required=False,
+    )

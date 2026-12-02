@@ -32,7 +32,7 @@
         {% if user.is_authenticated %}
           <span>Вы вошли как <strong>{{ user.username }}</strong>, роль: {{ role|role_label|lower }}.</span>
         {% else %}
-          <span><a class="link" href="{% url 'login' %}">Войдите</a> или <a class="link" href="{% url 'registration' %}">зарегистрируйтесь</a>, чтобы бронировать лекарства.</span>
+          <span><a class="link" href="{% url 'login' %}">Войдите</a> или <a class="link" href="{% url 'register' %}">зарегистрируйтесь</a>, чтобы бронировать лекарства.</span>
         {% endif %}
       </div>
     </div>
